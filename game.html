@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>🐵 Monkey Hash</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Arial Black',sans-serif}
+body{background:linear-gradient(135deg,#1e3c72 0%,#2a5298 100%);min-height:100vh;overflow-x:hidden;color:#fff;text-align:center;user-select:none;touch-action:manipulation}
+.container{padding:15px;max-width:100%}
+h1{font-size:clamp(2em,8vw,3.5em);color:#FFD700;text-shadow:0 0 20px #FF4500;margin:20px 0;animation:glow 2s infinite}
+@keyframes glow{0%,100%{text-shadow:0 0 20px #FF4500}50%{text-shadow:0 0 40px #FF69B4}}
+.stats{display:flex;justify-content:center;flex-wrap:wrap;gap:15px;font-size:clamp(0.8em,3vw,1.2em);margin:20px 0;background:rgba(0,0,0,0.3);padding:15px;border-radius:20px}
+.record{color:#90EE90;font-weight:bold}
+.monkey{font-size:clamp(6em,25vw,12em);margin:20px 0;animation:bounce 1s infinite}
+@keyframes bounce{0%,100%{transform:translateY(0)}50%{transform:translateY(-20px)}}
+.puzzle{background:#fff;color:#333;padding:30px;margin:20px auto;border-radius:25px;box-shadow:0 20px 50px rgba(0,0,0,0.5);max-width:95%}
+.question{font-size:clamp(1.2em,5vw,1.8em);margin:20px 0;color:#2c3e50;font-weight:bold}
+.hash{background:#34495e;color:#ecf0f1;padding:15px;border-radius:15px;font-family:monospace;font-size:0.9em;margin:15px 0}
+#answer{padding:20px;font-size:clamp(1.1em,5vw,1.4em);border:3px solid #3498db;border-radius:20px;width:80%;max-width:350px;margin:15px 0;text-align:center;font-family:sans-serif}
+#answer:focus{outline:none;border-color:#e74c3c;box-shadow:0 0 20px #e74c3c}
+button{padding:18px 35px;font-size:clamp(1em,4vw,1.2em);border:none;border-radius:25px;cursor:pointer;margin:10px;font-weight:bold;box-shadow:0 10px 25px rgba(0,0,0,0.3);transition:all 0.2s}
+#checkBtn{background:linear-gradient(145deg,#27ae60,#2ecc71);color:#fff}
+#hintBtn{background:linear-gradient(145deg,#f39c12,#e67e22);color:#fff}
+button:active{transform:scale(0.95)}
+.big-btn{background:linear-gradient(145deg,#9b59b6,#8e44ad);color:#fff;font-size:1.3em;padding:25px 50px;margin:20px;border-radius:35px}
+.progress{width:100%;height:15px;background:#ddd;border-radius:10px;overflow:hidden;margin:20px 0}
+.progress-fill{height:100%;background:linear-gradient(90deg,#27ae60,#f1c40f);width:0%;transition:width 0.5s;box-shadow:0 0 15px #27ae60}
+.memories{background:rgba(255,255,255,0.95);color:#333;border-radius:20px;padding:20px;margin:20px 0;max-height:180px;overflow-y:auto}
+.memory{padding:15px;margin:10px 0;background:linear-gradient(45deg,#667eea,#764ba2);color:#fff;border-radius:15px;animation:pop 0.6s ease-out}
+@keyframes pop{0%{transform:scale(0);opacity:0}100%{transform:scale(1);opacity:1}}
+.success{animation:shake 0.5s;border:3px solid #27ae60!important}
+.error{border:3px solid #e74c3c!important;animation:shake 0.5s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-10px)}75%{transform:translateX(10px)}}
+@media(max-width:500px){.stats{flex-direction:column;gap:10px;justify-content:center}}
+</style>
+</head>
+<body>
+<div class="container">
+<h1>🐵 MONKEY HASH 🧠</h1>
+<div class="stats">
+<span>⭐ Ур: <span id="level">1</span></span>
+<span>🧠 Пам: <span id="memory">0/15</span></span>
+<span>❤️ Жиз: <span id="lives">3</span></span>
+<span>⏱️ <span id="time">0</span>с</span>
+<span>🔥 <span id="streak">0</span></span>
+</div>
+<div class="record">🏆 Рекорд: <span id="bestTime">--</span>с</div>
+
+<div class="monkey" id="monkey">🐵</div>
+
+<div class="puzzle" id="card">
+<div class="question" id="question">Нажми "Проверить" для начала!</div>
+<div class="hash" id="hash">🔐 Загрузка...</div>
+<div style="display:flex;justify-content:center;gap:15px;flex-wrap:wrap">
+<input type="text" id="answer" placeholder="напиши ответ (банан)" autocomplete="off" autocorrect="off" autocapitalize="off">
+<button id="checkBtn">🔍 ОК</button>
+<button id="hintBtn">💡 Намек</button>
+</div>
+<div class="progress"><div class="progress-fill" id="progress"></div></div>
+</div>
+
+<div class="memories">
+<strong>📜 Воспоминания обезьяны:</strong>
+<div id="memories"></div>
+</div>
+
+<button id="nextBtn" class="big-btn" style="display:none">🚀 СЛЕДУЮЩИЙ</button>
+<button id="restartBtn" class="big-btn" style="display:none">🔄 СНАЧАЛА</button>
+</div>
+
+<script>
+class Game{constructor(){this.l=1;this.mem=0;this.max=15;this.life=3;this.cur=0;this.strk=0;this.t0=Date.now();this.best=+localStorage.monkeyBest||999;this.puz=[{q:"Какой фрукт любит обезьяна?",a:"банан",v:["банан","бананы"],h:"🍌 Желтый изгиб",m:"🍌 Бананы - номер 1!"},{q:"Где живет обезьяна?",a:"джунгли",v:["джунгли","джунглях"],h:"🌴 Зеленый лес",m:"🌴 Джунгли навсегда!"},{q:"Звук обезьяны?",a:"уууу",v:["уууу","ууу"],h:"🗣️ Громкий крик",m:"🗣️ Уууу-уууу!"},{q:"Что собирает?",a:"орехи",v:["орехи","орешков"],h:"🥜 Скорлупа",m:"🥜 Кокосы лучше!"},{q:"Где спит?",a:"дереве",v:["дереве","дерево"],h:"🌳 На высоте",m:"🌳 Пальма мой дом!"},{q:"Детеныши?",a:"мартышки",v:["мартышки","мартышка"],h:"👶 Мини-версии",m:"👶 Мои проказники!"},{q:"Качели из?",a:"лианы",v:["лианы","лиана"],h:"🌿 Веревки",m:"🌿 Качаюсь часами!"},{q:"Крылатый друг?",a:"попугай",v:["попугай","попугая"],h:"🦜 Перья",m:"🦜 Мой напарник!"},{q:"Боится?",a:"змея",v:["змея","змеи"],h:"🐍 Шипит",m:"🐍 Ухожу быстро!"},{q:"Строит?",a:"гнездо",v:["гнездо","гнезда"],h:"🏠 Ветки",m:"🏠 Мой дворец!"},{q:"Цвет банана?",a:"желтый",v:["желтый","желтое"],h:"💛 Солнце",m:"💛 Спелый!"},{q:"Пальцев?",a:"пять",v:["пять","5"],h:"✋ Рука",m:"✋ Пять штук!"},{q:"На пальмах?",a:"кокосы",v:["кокосы","кокос"],h:"🥥 Молоко",m:"🥥 Тяжелые!"},{q:"От дождя?",a:"пещера",v:["пещера","пещеру"],h:"🕳️ Темно",m:"🕳️ Сухо там!"},{q:"Бананы когда?",a:"утро",v:["утро","утром"],h:"🌅 Рассвет",m:"🌅 Самые сладкие!"}];this.lp=[];this.init()}init(){document.getElementById('bestTime').textContent=this.best;this.be();this.nl();this.st();this.ui()}be(){document.getElementById('checkBtn').onclick=()=>this.ch();document.getElementById('hintBtn').onclick=()=>this.hi();document.getElementById('answer').onkeypress=e=>e.key=='Enter'&&this.ch();document.getElementById('nextBtn').onclick=()=>this.nl();document.getElementById('restartBtn').onclick=()=>location.reload()}nl(){const s=(this.l-1)*5;this.lp=this.puz.slice(s,s+5).sort(()=>Math.random()-.5);this.cur=0;this.lpq()}st(){this.ti=setInterval(()=>{document.getElementById('time').textContent=Math.floor((Date.now()-this.t0)/1000)},1e3)}lpq(){if(this.cur>=5)return this.wl();const p=this.lp[this.cur];document.getElementById('question').textContent=p.q;document.getElementById('hash').textContent='🔐 '+p.a.slice(0,2)+Array(14).fill(0).map(()=>Math.floor(Math.random()*10)).join('');document.getElementById('answer').value='';document.getElementById('answer').focus();document.getElementById('progress').style.width=this.cur/5*100+'%';document.getElementById('monkey').textContent='🐵🤔'}ch(){const i=document.getElementById('answer').value.trim().toLowerCase().replace(/ё/g,'е'),p=this.lp[this.cur];const c=p.a==i||(p.v&&p.v.includes(i));if(c){this.strk++;this.mem++;this.am(p.m);document.getElementById('monkey').textContent='🐵✨';document.getElementById('card').classList.add('success');navigator.vibrate&&navigator.vibrate([100]);document.getElementById('streak').textContent=this.strk;setTimeout(()=>{document.getElementById('card').classList.remove('success');this.cur++;this.lpq()},1200)}else{this.strk=0;this.life--;document.getElementById('monkey').textContent='🐵😵';document.getElementById('card').classList.add('error');navigator.vibrate&&navigator.vibrate([200]);setTimeout(()=>{document.getElementById('card').classList.remove('error');document.getElementById('streak').textContent=0;if(this.life<=0){clearInterval(this.ti);alert('😵 Конец игры!');document.getElementById('restartBtn').style.display='block'}else alert('❌ '+p.a+'\n💡 '+p.h)},800)}}hi(){const p=this.lp[this.cur];alert('💡 '+p.h+'\n\n"'+p.q+'"')}am(t){const d=document.createElement('div');d.className='memory';d.textContent=t;document.getElementById('memories').appendChild(d)}wl(){clearInterval(this.ti);const t=Math.floor((Date.now()-this.t0)/1000);if(t<this.best){this.best=t;localStorage.monkeyBest=t;document.getElementById('bestTime').textContent=t;alert('🏆 РЕКОРД! '+t+'с')}document.getElementById('card').innerHTML='<h2 style="color:#27ae60;font-size:clamp(1.5em,7vw,2.5em)">🎉 УРОВЕНЬ '+this.l+' ✅</h2><p>Время: <b>'+t+'с</b></p>';document.getElementById('nextBtn').style.display='block';if(this.l==3)setTimeout(()=>{alert('🎊 ПОБЕДА! Вся память вернулась! 🎊');document.getElementById('restartBtn').style.display='block'},1500)}ui(){document.getElementById('level').textContent=this.l;document.getElementById('memory').textContent=this.mem+'/'+this.max;document.getElementById('lives').textContent=this.life}}
+new Game();
+    </script>
+</body>
+</html>
